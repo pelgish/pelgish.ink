@@ -3,8 +3,17 @@ title: 'Pinned'
 layout: 'prose'
 published: true
 published_timestamp: "2026-10-24T19:53:09Z"
+updated_timestamp: "2026-11-03T16:57:17Z"
 ---
 
+> I wrote this story over a 48-hour period for round 1 of the 2026 [NYCMidnight Flash Fiction Challenge](https://www.nycmidnight.com/ffc).
+> My 1000-word story had to meet these requirements:
+>
+> * The genre must be **drama**.
+> * The location of the story must be **a meet and greet**.
+> * A **globe** must physically appear in the story at some point.
+
+<br>
 
 # Pinned
 

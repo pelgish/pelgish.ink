@@ -3,8 +3,17 @@ title: 'Beneath the Frozen Haze'
 layout: 'prose'
 published: true
 published_timestamp: "2026-10-24T19:53:09Z"
+updated_timestamp: "2026-11-03T16:59:14Z"
 ---
 
+> I wrote this story over a 48-hour period for round 2 of the 2026 [NYCMidnight Flash Fiction Challenge](https://www.nycmidnight.com/ffc).
+> My 1000-word story had to meet these requirements:
+>
+> * The genre must be **sci-fi**.
+> * The location of the story must be **a gunship**.
+> * A **swimsuit** must physically appear in the story at some point.
+
+<br>
 
 # Beneath the Frozen Haze
 
