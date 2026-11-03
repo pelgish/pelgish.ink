@@ -356,6 +356,15 @@ test("home categories have large responsive icons; header aligns visual centers"
     assert.doesNotMatch(css, /#appearance-toggle[^{]*\{[^}]*(?:clamp|transition|scale)/);
 });
 
+test("control state resets leave component padding unchanged on focus and press", () => {
+    const css = readFileSync(new URL("../assets/css/style.css", import.meta.url), "utf8");
+    assert.match(css, /\.icon-control\s*\{\s*padding: 0;\s*\}/);
+    const reset = css.match(/\.icon-control,\s*\.icon-control:visited,\s*\.icon-control:focus,\s*\.icon-control:active\s*\{([^}]*)\}/);
+    assert.ok(reset, "Shared control state defaults must remain present");
+    assert.doesNotMatch(reset[1], /\bpadding(?:-[a-z]+)?:/,
+        "State specificity must not override the hero control's component padding");
+});
+
 test("haiku and story listings share compact heading geometry and accessible actions", () => {
     const css = readFileSync(new URL("../assets/css/style.css", import.meta.url), "utf8");
     assert.match(css, /\.haiku-heading,\s*\.story-heading\s*\{\s*align-items: center;\s*display: flex;\s*gap: 1rem;\s*justify-content: space-between;/);

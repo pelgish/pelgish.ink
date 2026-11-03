@@ -130,6 +130,11 @@ button, input, select, textarea {
     font: inherit;
 }
 
+/* Component padding remains the same in every interaction state. */
+.icon-control {
+    padding: 0;
+}
+
 .icon-control,
 .icon-control:visited,
 .icon-control:focus,
@@ -144,7 +149,6 @@ button, input, select, textarea {
     flex-shrink: 0;
     min-height: 44px;
     min-width: 44px;
-    padding: 0;
 }
 
 /* Hidden controls stay hidden until their behavior is ready. */
