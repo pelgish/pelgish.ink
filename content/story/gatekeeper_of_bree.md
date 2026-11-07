@@ -3,6 +3,7 @@ title: 'The Gatekeeper of Bree'
 layout: 'prose'
 published: true
 published_timestamp: "2026-10-24T18:27:01Z"
+updated_timestamp: "2026-11-07T04:33:01Z"
 ---
 
 
@@ -61,7 +62,7 @@ But you'll find maybe that more folk than old Harry at the gate will be asking y
 There's queer folk about.
 If you go on to *The Pony*, you'll find you're not the only guests."
 
-With that the hobbits bade him good night and road up the hill further into town.
+With that the hobbits bade him good night and rode up the hill further into town.
 Harry watched them go, until at last they turned the corner and went out of sight.
 Then, he turned and sat back down inside the gatehouse.
 The hobbits seemed as harmless as the next, but the old gatekeeper wasn't a fool; he could tell they traveled with a secret.
