@@ -5,6 +5,12 @@ Jekyll::Hooks.register :pages, :post_init do |page|
 
     # Jekyll's publisher uses Hash#fetch, which bypasses lazy frontmatter defaults.
     page.data["published"] = page.data["published"]
+
+    # Capture the opening source line before rendering replaces page content with HTML.
+    if page.relative_path.start_with?("content/haiku/")
+        page.data["haiku_opening_line"] = page.content.each_line.lazy.map(&:strip).find { |line| !line.empty? }
+    end
+
     path = page.relative_path.delete_prefix("content/").delete_suffix(page.ext)
     path = path.sub(%r{[^/]+\z}) { |filename| filename.tr("_", "-") }
     permalink = (page.data["permalink"] || "/#{path}").sub(%r{/+\z}, "").delete_suffix(".html")

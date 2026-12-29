@@ -604,10 +604,17 @@ Dir.mktmpdir("pelgish-check-") do |source|
         "haikuish/other.md" => "published: true\n",
         "story/gatekeeper_of_bree.md" => "published: true\n"
     }
+    haiku_bodies = {
+        "haiku/nested_folder/blank_title.md" => "\n \t\nA <leaf> & \"wind\"  \nSecond line of verse.\n",
+        "haiku/override.md" => "An overridden route  \nSecond line of verse.\n",
+        "haiku/untitled.markdown" => "First *line* with `literal` markers  \nSecond line of verse.\n",
+        "haiku/tie.md" => "\n \t\n",
+        "haiku/dated_draft.md" => "A draft opening  \nSecond line of verse.\n"
+    }
     haiku_fixtures.each do |name, metadata|
         path = File.join(source, "content", name)
         FileUtils.mkdir_p(File.dirname(path))
-        File.write(path, "---\n#{metadata}---\nFixture body.\n")
+        File.write(path, "---\n#{metadata}---\n#{haiku_bodies.fetch(name, "Fixture body.\n")}")
     end
     [false, true].product(["", "/preview"]).each do |unpublished, baseurl|
         build(source, "unpublished" => unpublished, "baseurl" => baseurl)
@@ -618,21 +625,21 @@ Dir.mktmpdir("pelgish-check-") do |source|
               !main.include?("hero-control"),
               "Haiku listing must share one row between its heading and compact accessible arrow-circle control")
         expected = [
-            ["/haiku/nested_folder/blank-title", "blank_title"],
-            ["/elsewhere/kept_underscore", "override"],
-            ["/haiku/tie", "tie"],
-            ["/haiku/untitled", "untitled"],
+            ["/haiku/nested_folder/blank-title", "A &lt;leaf&gt; &amp; &quot;wind&quot; ..."],
+            ["/elsewhere/kept_underscore", "An overridden route ..."],
+            ["/haiku/tie", "Untitled haiku"],
+            ["/haiku/untitled", "First *line* with `literal` markers ..."],
             ["/haiku/alpha-verse", "A &lt;verse&gt; &amp; &quot;haiku&quot;"]
         ]
         expected_random = expected.map { |url, _| baseurl + url }
         if unpublished
             expected.insert(1, ["/haiku/draft", "Draft", "[UNPUBLISHED] "], ["/haiku/implicit", "Implicit draft", "[UNPUBLISHED] "])
-            expected.insert(4, ["/haiku/dated-draft", "dated_draft", "[UNPUBLISHED] "])
+            expected.insert(4, ["/haiku/dated-draft", "A draft opening ...", "[UNPUBLISHED] "])
         end
         expected = expected.map { |url, title, marker| [baseurl + url, title, marker.to_s] }
         links = main.scan(/<li>([^<]*)<a href="([^"]+)">([^<]*)<\/a><\/li>/).map { |marker, url, title| [url, title, marker] }
         check(links == expected,
-              "Haiku listing must match native publication mode, exclude structural pages, and preserve labels/routes, prefixing only missing/false publication outside anchors: #{links.inspect}")
+              "Haiku listing must use safe titles or opening-line labels and preserve routes, filtering, order, and draft badges: #{links.inspect}")
         check(random_targets(File.read(random_path)).sort == expected_random.sort,
               "Random targets must remain published-only even when draft haikus are listed")
         %w[draft implicit dated-draft].each do |name|
@@ -641,7 +648,7 @@ Dir.mktmpdir("pelgish-check-") do |source|
         end
         check(html.include?("rel=\"canonical\" href=\"https://pelgish.ink#{baseurl}/haiku\"") &&
               main.include?("href=\"#{baseurl}/haiku/random\"") &&
-              !main.include?("No haikus") && !main.include?("Fixture body."),
+              !main.include?("No haikus") && !main.include?("Fixture body.") && !main.include?("Second line of verse."),
               "Haiku index must use the shared canonical, link to random, and list links not bodies")
         (expected.map(&:first) + ["#{baseurl}/story/gatekeeper-of-bree"]).each do |url|
             route = url.delete_prefix(baseurl)
@@ -663,7 +670,7 @@ Dir.mktmpdir("pelgish-check-") do |source|
     end
     haiku_fixtures.each_key { |name| File.unlink(File.join(source, "content", name)) }
     build(source)
-    puts "PASS: haiku listing missing timestamps first, newest original publication first, mixed timestamp types, name-ordered ties, preview drafts, filename slugs, unchanged folders/overrides, canonicals and HTML backing"
+    puts "PASS: haiku listing safe titles and opening lines, empty-body fallback, publication order, preview drafts, routes, canonicals and HTML backing"
 
     # Native underscore discovery and URL serialization also work with exactly one target.
     %w[haiku story].each do |kind|

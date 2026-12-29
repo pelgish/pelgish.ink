@@ -23,8 +23,15 @@ permalink: /haiku
         {%- assign filename = haiku.name | slice: 0, filename_length -%}
         {%- if source_prefix == "content/haiku/" and markdown_extensions contains extension -%}
             {%- unless haiku.literary_content == false or filename == "index" or filename == "_index" or filename == "random" or filename == "_random" -%}
-                {%- assign title = haiku.title | default: "" | strip -%}
-                <li>{% unless haiku.published == true %}[UNPUBLISHED] {% endunless %}<a href="{{ haiku.url | relative_url | escape }}">{{ title | default: filename | escape }}</a></li>
+                {%- assign label = haiku.title | default: "" | strip -%}
+                {%- if label == "" -%}
+                    {%- if haiku.haiku_opening_line -%}
+                        {%- assign label = haiku.haiku_opening_line | append: " ..." -%}
+                    {%- else -%}
+                        {%- assign label = "Untitled haiku" -%}
+                    {%- endif -%}
+                {%- endif -%}
+                <li>{% unless haiku.published == true %}[UNPUBLISHED] {% endunless %}<a href="{{ haiku.url | relative_url | escape }}">{{ label | escape }}</a></li>
             {%- endunless -%}
         {%- endif -%}
     {%- endfor -%}
