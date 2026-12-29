@@ -14,6 +14,14 @@ def check(condition, message)
     raise message unless condition
 end
 
+def check_tag_chips(markup, labels, context, index: false)
+    items = labels.map do |label|
+        %(<span class="tag-chip" role="listitem"><span class="tag-chip-art" aria-hidden="true"><span></span></span>#{CGI.escapeHTML(label)}</span>)
+    end.join(" ")
+    expected = labels.empty? ? "" : %(#{" " if index}<span class="tag-chips" role="list" aria-label="Tags">#{items}</span>)
+    check(markup == expected, "#{context}: expected escaped, noninteractive chips in frontmatter order; got #{markup.inspect}")
+end
+
 # Every shared shell keeps the named home link and decorative logo at any baseurl.
 def check_logo(html, prefix = "")
     header = html[/<header class="site-header">(.*?)<\/header>/m, 1]
@@ -443,7 +451,7 @@ end
 puts "PASS: setup help/errors, missing prerequisites, opt-in/unsupported systems, local locked Bundler, idempotence, and failure propagation"
 
 Dir.mktmpdir("pelgish-check-") do |source|
-    %w[_config.yml _plugins _layouts assets index.md story.md haiku.md CNAME].each do |path|
+    %w[_config.yml _plugins _includes _layouts assets index.md story.md haiku.md CNAME].each do |path|
         FileUtils.cp_r(File.join(root, path), source)
     end
     FileUtils.mkdir_p(File.join(source, "content/haiku"))
@@ -513,14 +521,17 @@ Dir.mktmpdir("pelgish-check-") do |source|
           "Empty story listing must use a slashless canonical with HTML backing")
     # Shuffled dates cover missing published/draft timestamps, mixed YAML types,
     # equal instants, and an update date that must not override original publication.
+    tag_labels = ['Fiction & folklore', '<em>"Glass"</em> *literal*']
+    tag_yaml = "tags: #{JSON.generate(tag_labels + ['', '  ', true])}\n"
+    tagged_body = "Fixture body.[^note]\n\n[^note]: Fixture backmatter.\n"
     story_fixtures = {
-        "story/alpha.md" => "title: 'A <script> & \"story\"'\npublished: true\npublished_timestamp: '1999-01-01T00:00:00Z'\nupdated_timestamp: '2099-01-01T00:00:00Z'\n",
+        "story/alpha.md" => "title: 'A <script> & \"story\"'\npublished: true\npublished_timestamp: '1999-01-01T00:00:00Z'\nupdated_timestamp: '2099-01-01T00:00:00Z'\nreading_theme: paper\n#{tag_yaml}",
         "story/nested/untitled.md" => "published: true\npublished_timestamp: 2020-01-01T00:00:00Z\n",
-        "story/blank.md" => "title: '  '\npublished: true\n",
+        "story/blank.md" => "title: '  '\npublished: true\ntags: []\n",
         "story/override.md" => "title: Override\npublished: true\npublished_timestamp: '2025-01-01T00:00:00Z'\npermalink: /elsewhere/story.html\n",
         "story/tie.md" => "published: true\npublished_timestamp: '2020-01-01T00:00:00Z'\n",
         "story/dated_draft.md" => "published: false\npublished_timestamp: '2022-01-01T00:00:00Z'\n",
-        "story/draft.md" => "title: Explicit draft\npublished: false\n",
+        "story/draft.md" => "title: Explicit draft\npublished: false\ntags: [Draft tag]\n",
         "story/implicit.md" => "title: Implicit draft\n",
         "story/index.md" => "title: Structural index\npublished: true\n",
         "story/nested/random.md" => "title: Structural random\npublished: true\n",
@@ -531,7 +542,8 @@ Dir.mktmpdir("pelgish-check-") do |source|
     story_fixtures.each do |name, metadata|
         path = File.join(source, "content", name)
         FileUtils.mkdir_p(File.dirname(path))
-        File.write(path, "---\n#{metadata}---\nFixture body.\n")
+        body = name == "story/alpha.md" ? tagged_body : "Fixture body.\n"
+        File.write(path, "---\n#{metadata}---\n#{body}")
     end
     [false, true].product(["", "/preview"]).each do |unpublished, baseurl|
         build(source, "unpublished" => unpublished, "baseurl" => baseurl)
@@ -555,9 +567,14 @@ Dir.mktmpdir("pelgish-check-") do |source|
             expected.insert(4, ["/story/dated-draft", "dated_draft", "[UNPUBLISHED] "])
         end
         expected = expected.map { |url, title, marker| [baseurl + url, title, marker.to_s] }
-        links = main.scan(/<li>([^<]*)<a href="([^"]+)">([^<]*)<\/a><\/li>/).map { |marker, url, title| [url, title, marker] }
+        rows = main.scan(/<li>([^<]*)<a href="([^"]+)">([^<]*)<\/a>(.*?)<\/li>/m)
+        links = rows.map { |marker, url, title, _chips| [url, title, marker] }
         check(links == expected,
               "Story list must match native publication mode, safely titled and deterministically ordered, prefixing only missing/false publication outside anchors: #{links.inspect}")
+        rows.each do |_marker, url, _title, chips|
+            labels = { "/story/alpha" => tag_labels, "/story/draft" => ["Draft tag"] }
+            check_tag_chips(chips, labels.fetch(url.delete_prefix(baseurl), []), "story listing at #{url}", index: true)
+        end
         expected.each do |url, _|
             backing = File.join(output, "#{url.delete_prefix(baseurl).delete_prefix("/")}.html")
             check(File.read(backing).include?("rel=\"canonical\" href=\"https://pelgish.ink#{url}\""),
@@ -565,6 +582,10 @@ Dir.mktmpdir("pelgish-check-") do |source|
             check(File.read(backing).include?('<article class="writing prose">'),
                   "Random story targets must expose a prose article")
         end
+        alpha = File.read(File.join(output, "story/alpha.html"))
+        check(alpha.include?('data-appearance="light"'), "Tagged prose must retain its paper appearance")
+        check_tag_chips(alpha[/Fixture backmatter\..*?<\/div>\s*(<span class="tag-chips".*?)\s*<\/article>/m, 1],
+                        tag_labels, "prose after generated footnotes")
         %w[draft implicit dated-draft].each do |name|
             check(File.exist?(File.join(output, "story/#{name}.html")) == unpublished,
                   "Story draft output must match native publication mode: #{name}")
@@ -592,11 +613,11 @@ Dir.mktmpdir("pelgish-check-") do |source|
     check(File.read(File.join(output, "haiku/index.html")) == File.read(haiku_path),
           "Directory-backed haiku index must match its slashless HTML backing")
     haiku_fixtures = {
-        "haiku/alpha_verse.md" => "title: 'A <verse> & \"haiku\"'\npublished: true\npublished_timestamp: '1999-01-01T00:00:00Z'\nupdated_timestamp: '2099-01-01T00:00:00Z'\n",
+        "haiku/alpha_verse.md" => "title: 'A <verse> & \"haiku\"'\npublished: true\npublished_timestamp: '1999-01-01T00:00:00Z'\nupdated_timestamp: '2099-01-01T00:00:00Z'\nlayout: poetry\nreading_theme: ink\n#{tag_yaml}",
         "haiku/nested_folder/blank_title.md" => "title: '  '\npublished: true\n",
         "haiku/override.md" => "published: true\npublished_timestamp: '2025-01-01T00:00:00Z'\npermalink: /elsewhere/kept_underscore\n",
         "haiku/untitled.markdown" => "published: true\npublished_timestamp: 2020-01-01T00:00:00Z\n",
-        "haiku/tie.md" => "published: true\npublished_timestamp: '2020-01-01T00:00:00Z'\n",
+        "haiku/tie.md" => "published: true\npublished_timestamp: '2020-01-01T00:00:00Z'\ntags: not a list\n",
         "haiku/dated_draft.md" => "published: false\npublished_timestamp: '2022-01-01T00:00:00Z'\n",
         "haiku/draft.md" => "title: Draft\npublished: false\n",
         "haiku/implicit.md" => "title: Implicit draft\n",
@@ -605,6 +626,7 @@ Dir.mktmpdir("pelgish-check-") do |source|
         "story/gatekeeper_of_bree.md" => "published: true\n"
     }
     haiku_bodies = {
+        "haiku/alpha_verse.md" => tagged_body,
         "haiku/nested_folder/blank_title.md" => "\n \t\nA <leaf> & \"wind\"  \nSecond line of verse.\n",
         "haiku/override.md" => "An overridden route  \nSecond line of verse.\n",
         "haiku/untitled.markdown" => "First *line* with `literal` markers  \nSecond line of verse.\n",
@@ -637,9 +659,18 @@ Dir.mktmpdir("pelgish-check-") do |source|
             expected.insert(4, ["/haiku/dated-draft", "A draft opening ...", "[UNPUBLISHED] "])
         end
         expected = expected.map { |url, title, marker| [baseurl + url, title, marker.to_s] }
-        links = main.scan(/<li>([^<]*)<a href="([^"]+)">([^<]*)<\/a><\/li>/).map { |marker, url, title| [url, title, marker] }
+        rows = main.scan(/<li>([^<]*)<a href="([^"]+)">([^<]*)<\/a>(.*?)<\/li>/m)
+        links = rows.map { |marker, url, title, _chips| [url, title, marker] }
         check(links == expected,
               "Haiku listing must use safe titles or opening-line labels and preserve routes, filtering, order, and draft badges: #{links.inspect}")
+        rows.each do |_marker, url, _title, chips|
+            check_tag_chips(chips, url == "#{baseurl}/haiku/alpha-verse" ? tag_labels : [], "haiku listing at #{url}", index: true)
+        end
+        alpha = File.read(File.join(output, "haiku/alpha-verse.html"))
+        check(alpha.include?('data-appearance="dark"') && alpha.include?('<article class="writing poetry">'),
+              "Tagged poetry must retain its ink appearance and poetry layout")
+        check_tag_chips(alpha[/Fixture backmatter\..*?<\/div>\s*(<span class="tag-chips".*?)\s*<\/article>/m, 1],
+                        tag_labels, "poetry after generated footnotes")
         check(random_targets(File.read(random_path)).sort == expected_random.sort,
               "Random targets must remain published-only even when draft haikus are listed")
         %w[draft implicit dated-draft].each do |name|
@@ -929,6 +960,8 @@ Dir.mktmpdir("pelgish-check-") do |source|
     check(poem.include?('<article class="writing poetry">'), "Poetry layout missing")
     check(!poem.match?(/<h1\b/), "Frontmatter title became a poetry heading")
     check(poem.include?("<title>Verse fixture</title>"), "Poetry document title missing")
+    check([prose, poem].none? { |html| html.include?("tag-chips") },
+          "Untagged readers must not gain a tag group")
     untitled = File.read(output_path.call(output, "haiku/20260620-001"))
     check(untitled.include?("<title>pelgish.ink</title>"), "Untitled document must fall back to the site title")
     check(untitled.include?("<p>Untitled fixture body.</p>"), "Untitled haiku content missing")
@@ -957,6 +990,11 @@ Dir.mktmpdir("pelgish-check-") do |source|
     check(prose.match?(/href="\/assets\/css\/style.css\?v=\d+"/), "Stylesheet URL incorrect")
     check(prose.include?('href="#main"') && prose.include?('id="main"'), "Skip link target missing")
     check(File.size(File.join(output, "assets/css/style.css")) > 0, "Stylesheet missing")
+    %w[1 2 3].each do |part|
+        path = "assets/images/icon_tag_#{part}.png"
+        check(File.binread(File.join(output, path)) == File.binread(File.join(root, path)),
+              "Built chip artwork must match the source: #{path}")
+    end
     check(File.size(File.join(output, "assets/js/appearance.js")) > 0, "Appearance script missing")
     %w[haiku shortstory moon sun arrowcircle].each do |icon|
         asset = "assets/images/icon_#{icon}.png"
@@ -1055,6 +1093,13 @@ puts "PASS: shared-shell random reader, status/no-JS host, underscore discovery,
 
 # Verify the actual palette tokens against WCAG text/control contrast thresholds.
 css = File.read(File.join(root, "assets/css/style.css"))
+check(css[/^\.tag-chips \{([^}]*)\}/m, 1].to_s.match?(/color: var\(--foreground\);.*flex-wrap: wrap;/m) &&
+      css[/^\.tag-chip-art::before,\n\.tag-chip-art > span,\n\.tag-chip-art::after \{([^}]*)\}/m, 1].to_s.match?(/background: currentColor;.*mask-mode: alpha;/m) &&
+      css.match?(/:root\[data-appearance="dark"\] \{[^}]*--foreground: var\(--dark-foreground\);/m),
+      "Chip masks must follow the resolved light/dark foreground and groups must wrap")
+check(css[/^li > \.tag-chips \{([^}]*)\}/m, 1].to_s.include?("display: inline;") &&
+      css[/^li > \.tag-chips > \.tag-chip \{([^}]*)\}/m, 1].to_s.include?("display: inline-block;"),
+      "Index chips must participate individually in list-item line layout")
 colors = css.scan(/--([\w-]+):\s*(#[0-9A-Fa-f]{6});/).to_h
 luminance = lambda do |hex|
     channels = hex.delete_prefix("#").scan(/../).map do |channel|

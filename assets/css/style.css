@@ -473,6 +473,100 @@ h1 {
     margin-bottom: 1.8em;
 }
 
+.tag-chips {
+    align-items: flex-start;
+    color: var(--foreground);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.3rem;
+    margin: 0.25rem 0 0.5rem;
+}
+
+.writing > .tag-chips {
+    margin-top: 1.5rem;
+}
+
+/* The title and chips share the list item's line boxes, including wrapped lines. */
+li > .tag-chips {
+    display: inline;
+    margin: 0;
+}
+
+li > .tag-chips > .tag-chip {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.tag-chip {
+    --tag-tile: 2.5em;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    max-width: 100%;
+    min-height: var(--tag-tile);
+    min-width: min(100%, calc(2 * var(--tag-tile)));
+    overflow-wrap: anywhere;
+    /* The hole ends at x≈135 on the left; the right edge starts at x≈407. */
+    padding: 0.6em 0.75em 0.6em 1.375em;
+    position: relative;
+}
+
+/* All three 512px squares share edge strokes at y≈36–62 and y≈454–481. */
+.tag-chip-art {
+    container-type: size;
+    display: grid;
+    grid-template-columns: var(--tag-tile) minmax(0, 1fr) var(--tag-tile);
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+}
+
+.tag-chip-art::before,
+.tag-chip-art > span,
+.tag-chip-art::after {
+    background: currentColor;
+    content: "";
+    height: var(--tag-tile);
+    -webkit-mask-image: var(--tag-image);
+    mask-image: var(--tag-image);
+    -webkit-mask-size: var(--tag-tile) var(--tag-tile);
+    mask-size: var(--tag-tile) var(--tag-tile);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    mask-mode: alpha;
+}
+
+.tag-chip-art::before {
+    --tag-image: url("../images/icon_tag_1.png");
+}
+
+.tag-chip-art > span {
+    --tag-image: url("../images/icon_tag_2.png");
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+}
+
+.tag-chip-art::after {
+    --tag-image: url("../images/icon_tag_3.png");
+}
+
+/* A label too large for the image frame needs an outline that grows with it. */
+@container (height > 2.7em) or (width < 5em) {
+    .tag-chip-art > span {
+        background: none;
+        border: 1px solid currentColor;
+        border-radius: 0.65em;
+        grid-column: 1 / -1;
+        height: 100%;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .tag-chip-art::before,
+    .tag-chip-art::after {
+        content: none;
+    }
+}
+
 blockquote {
     border-left: 3px solid var(--rule);
     margin-left: 0;

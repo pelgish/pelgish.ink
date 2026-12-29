@@ -1,9 +1,11 @@
 ---
 title: 'Beneath the Frozen Haze'
 layout: 'prose'
+tags:
+  - 'Short Story Competition'
 published: true
 published_timestamp: "2026-10-24T19:53:09Z"
-updated_timestamp: "2026-11-03T16:59:14Z"
+updated_timestamp: "2026-12-29T16:34:08Z"
 ---
 
 > I wrote this story over a 48-hour period for round 2 of the 2026 [NYCMidnight Flash Fiction Challenge](https://www.nycmidnight.com/ffc).

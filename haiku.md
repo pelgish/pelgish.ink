@@ -31,7 +31,7 @@ permalink: /haiku
                         {%- assign label = "Untitled haiku" -%}
                     {%- endif -%}
                 {%- endif -%}
-                <li>{% unless haiku.published == true %}[UNPUBLISHED] {% endunless %}<a href="{{ haiku.url | relative_url | escape }}">{{ label | escape }}</a></li>
+                <li>{% unless haiku.published == true %}[UNPUBLISHED] {% endunless %}<a href="{{ haiku.url | relative_url | escape }}">{{ label | escape }}</a>{% include tag_chips.html tags=haiku.tags %}</li>
             {%- endunless -%}
         {%- endif -%}
     {%- endfor -%}

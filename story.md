@@ -22,7 +22,7 @@ permalink: /story
         {%- if source_prefix == "content/story/" and extension == "md" -%}
             {%- unless story.literary_content == false or filename == "index" or filename == "_index" or filename == "random" or filename == "_random" -%}
                 {%- assign title = story.title | default: "" | strip -%}
-                <li>{% unless story.published == true %}[UNPUBLISHED] {% endunless %}<a href="{{ story.url | relative_url | escape }}">{{ title | default: filename | escape }}</a></li>
+                <li>{% unless story.published == true %}[UNPUBLISHED] {% endunless %}<a href="{{ story.url | relative_url | escape }}">{{ title | default: filename | escape }}</a>{% include tag_chips.html tags=story.tags %}</li>
             {%- endunless -%}
         {%- endif -%}
     {%- endfor -%}

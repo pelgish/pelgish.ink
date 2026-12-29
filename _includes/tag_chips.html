@@ -1,0 +1,10 @@
+{%- assign tag_labels = include.tags | tag_labels -%}
+{%- if tag_labels.size > 0 -%}
+{{- " " -}}
+<span class="tag-chips" role="list" aria-label="Tags">
+    {%- for label in tag_labels -%}
+    {%- unless forloop.first -%}{{ " " }}{%- endunless -%}
+    <span class="tag-chip" role="listitem"><span class="tag-chip-art" aria-hidden="true"><span></span></span>{{ label | escape }}</span>
+    {%- endfor -%}
+</span>
+{%- endif -%}
