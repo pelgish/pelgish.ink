@@ -16,3 +16,7 @@
 # Keys/certs
 *.pem
 *.key
+
+# Agent workflows
+.devbots/
+.sleuthbots/
