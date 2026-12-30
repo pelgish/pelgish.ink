@@ -475,7 +475,7 @@ h1 {
 
 .tag-chips {
     align-items: flex-start;
-    color: var(--foreground);
+    color: color-mix(in srgb, var(--foreground) 90%, var(--background));
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.3rem;

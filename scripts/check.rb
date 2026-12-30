@@ -600,8 +600,16 @@ Dir.mktmpdir("pelgish-check-") do |source|
               html.include?('family=Cantarell:') &&
               html.scan(/<header class="site-header">/).length == 1,
               "Story listing must retain the shared shell, theme, fonts, and baseurl")
+        favicon = "assets/images/favicon.png"
+        head = html[/<head>(.*?)<\/head>/m, 1]
+        check(head&.include?(%(<link rel="icon" type="image/png" href="#{baseurl}/#{favicon}">)),
+              "Shared head must link to the PNG favicon at baseurl #{baseurl.inspect}")
+        built_favicon = File.join(output, favicon)
+        check(File.file?(built_favicon) && FileUtils.compare_file(File.join(root, favicon), built_favicon),
+              "Built favicon must match the source PNG at baseurl #{baseurl.inspect}")
         check_home(File.read(File.join(output, "index.html")))
     end
+    puts "PASS: shared favicon link and original PNG at root and preview baseurls"
     story_fixtures.each_key { |name| File.unlink(File.join(source, "content", name)) }
     build(source)
     puts "PASS: story listing missing timestamps first, newest original publication first, mixed timestamp types, name-ordered ties, preview drafts, nested sources, overrides, safe titles, exclusions, baseurl, and home link"
@@ -1093,28 +1101,40 @@ puts "PASS: shared-shell random reader, status/no-JS host, underscore discovery,
 
 # Verify the actual palette tokens against WCAG text/control contrast thresholds.
 css = File.read(File.join(root, "assets/css/style.css"))
-check(css[/^\.tag-chips \{([^}]*)\}/m, 1].to_s.match?(/color: var\(--foreground\);.*flex-wrap: wrap;/m) &&
+chip_foreground_percent = 90
+chip_rule = css[/^\.tag-chips \{([^}]*)\}/m, 1].to_s
+check(chip_rule.include?("color: color-mix(in srgb, var(--foreground) #{chip_foreground_percent}%, var(--background));") &&
+      chip_rule.include?("flex-wrap: wrap;") && !chip_rule.match?(/^\s*opacity:/) &&
       css[/^\.tag-chip-art::before,\n\.tag-chip-art > span,\n\.tag-chip-art::after \{([^}]*)\}/m, 1].to_s.match?(/background: currentColor;.*mask-mode: alpha;/m) &&
-      css.match?(/:root\[data-appearance="dark"\] \{[^}]*--foreground: var\(--dark-foreground\);/m),
-      "Chip masks must follow the resolved light/dark foreground and groups must wrap")
+      css.match?(/:root\[data-appearance="dark"\] \{[^}]*--background: var\(--dark-background\);[^}]*--foreground: var\(--dark-foreground\);/m),
+      "Chip text and masks must share an opaque blend of the theme foreground and background; groups must wrap")
 check(css[/^li > \.tag-chips \{([^}]*)\}/m, 1].to_s.include?("display: inline;") &&
       css[/^li > \.tag-chips > \.tag-chip \{([^}]*)\}/m, 1].to_s.include?("display: inline-block;"),
       "Index chips must participate individually in list-item line layout")
 colors = css.scan(/--([\w-]+):\s*(#[0-9A-Fa-f]{6});/).to_h
-luminance = lambda do |hex|
-    channels = hex.delete_prefix("#").scan(/../).map do |channel|
-        value = channel.to_i(16) / 255.0
+srgb = ->(hex) { hex.delete_prefix("#").scan(/../).map { |channel| channel.to_i(16) / 255.0 } }
+luminance = lambda do |channels|
+    linear = channels.map do |value|
         value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055)**2.4
     end
-    channels.zip([0.2126, 0.7152, 0.0722]).sum { |value, weight| value * weight }
+    linear.zip([0.2126, 0.7152, 0.0722]).sum { |value, weight| value * weight }
 end
+chip_foreground_weight = chip_foreground_percent / 100.0
 ["", "dark-"].each do |prefix|
-    background = luminance.call(colors.fetch("#{prefix}background"))
-    %w[foreground heading muted link accent-link rule].each do |role|
-        foreground = luminance.call(colors.fetch(role == "rule" ? role : "#{prefix}#{role}"))
+    background_channels = srgb.call(colors.fetch("#{prefix}background"))
+    background = luminance.call(background_channels)
+    roles = %w[foreground heading muted link accent-link rule].to_h do |role|
+        [role, srgb.call(colors.fetch(role == "rule" ? role : "#{prefix}#{role}"))]
+    end
+    # The CSS mix interpolates sRGB channels before converting to relative luminance.
+    roles["tag-chips"] = roles.fetch("foreground").zip(background_channels).map do |text, base|
+        text * chip_foreground_weight + base * (1 - chip_foreground_weight)
+    end
+    roles.each do |role, channels|
+        foreground = luminance.call(channels)
         contrast = ([background, foreground].max + 0.05) / ([background, foreground].min + 0.05)
         check(contrast >= (role == "rule" ? 3 : 4.5), "#{prefix}#{role} contrast too low: #{contrast.round(2)}")
         puts "Contrast #{prefix}#{role}: #{contrast.round(2)}:1"
     end
 end
-puts "PASS: grapevine light/dark normal text, links, muted text, headings, focus colors, and rules"
+puts "PASS: grapevine light/dark normal text, links, muted text, headings, focus colors, tag chips, and rules"
