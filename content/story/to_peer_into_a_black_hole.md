@@ -3,6 +3,7 @@ title: 'To Peer Into a Black Hole'
 layout: 'prose'
 published: true
 published_timestamp: "2026-10-24T19:47:45Z"
+updated_timestamp: "2026-12-30T15:37:50Z"
 ---
 
 
@@ -179,7 +180,7 @@ It was ten years to the day since that data was sent.
 It had traveled ten light years.
 That meant...
 
-Dr. Osben stumbled backwards and fell into his chair.
+Dr. Olben stumbled backwards and fell into his chair.
 The dread was overwhelming.
 Ten years, and *one minute*?
 
